@@ -1,0 +1,298 @@
+<title>Secure Key Exchange</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: centred single column. Staff view has tabs; client view is a bare submission card. */
+:root{
+  --bg:#FAFAFC; --surface:#FFFFFF; --surface-2:#F3F3F8; --surface-3:#E9E9F1;
+  --fg:#15151C; --fg-2:#56566A; --fg-3:#8B8B9E;
+  --border:#E3E3EC; --border-2:#CDCDDC;
+  --accent:#5B4BD6; --accent-soft:#EEECFC; --accent-line:#BDB5F2; --accent-ink:#FFFFFF;
+  --secure:#0C7554; --secure-soft:#E1F4ED; --secure-line:#9ED8C3;
+  --danger:#BF3226; --danger-soft:#FBEAE8; --danger-line:#EEB4AD;
+  --warn:#8C5E00; --warn-soft:#FBF1DA; --warn-line:#E6CE94;
+  --display:'Space Grotesk',system-ui,sans-serif;
+  --body:'IBM Plex Sans',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0C0C11; --surface:#15151C; --surface-2:#1C1C25; --surface-3:#25252F;
+  --fg:#ECECF3; --fg-2:#9E9EB2; --fg-3:#6D6D80;
+  --border:#282833; --border-2:#3C3C4A;
+  --accent:#9E93F7; --accent-soft:#1F1B38; --accent-line:#453C7A; --accent-ink:#121018;
+  --secure:#4FCC9B; --secure-soft:#0D2620; --secure-line:#235043;
+  --danger:#EF8B82; --danger-soft:#2A1412; --danger-line:#5B2A24;
+  --warn:#E3AC4D; --warn-soft:#271E0F; --warn-line:#56421D;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0C0C11; --surface:#15151C; --surface-2:#1C1C25; --surface-3:#25252F;
+  --fg:#ECECF3; --fg-2:#9E9EB2; --fg-3:#6D6D80;
+  --border:#282833; --border-2:#3C3C4A;
+  --accent:#9E93F7; --accent-soft:#1F1B38; --accent-line:#453C7A; --accent-ink:#121018;
+  --secure:#4FCC9B; --secure-soft:#0D2620; --secure-line:#235043;
+  --danger:#EF8B82; --danger-soft:#2A1412; --danger-line:#5B2A24;
+  --warn:#E3AC4D; --warn-soft:#271E0F; --warn-line:#56421D;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.65;margin:0}
+.wrap{max-width:660px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));padding-block:2.6rem 4rem}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:1.5rem;font-weight:700;letter-spacing:-.015em}
+h2{font-size:1.12rem;font-weight:500}
+p{margin:0}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:.35rem}
+.dot{width:26px;height:26px;border-radius:7px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.dot svg{width:15px;height:15px;display:block}
+.sub{color:var(--fg-3);font-size:.9rem}
+.tabs{display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:11px;padding:4px;margin:1.6rem 0 1.3rem}
+.tabs button{flex:1;appearance:none;border:0;background:transparent;color:var(--fg-2);font-family:var(--body);font-size:.92rem;padding:9px 12px;border-radius:8px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.06);font-weight:500}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.5rem;display:flex;flex-direction:column;gap:1.05rem}
+label{display:flex;flex-direction:column;gap:.4rem;font-size:.86rem;color:var(--fg-2)}
+input,textarea{width:100%;font-family:var(--mono);font-size:.88rem;background:var(--surface-2);color:var(--fg);border:1px solid var(--border-2);border-radius:9px;padding:11px 12px;line-height:1.6}
+input{font-family:var(--body);font-size:.95rem}
+textarea{resize:vertical;min-height:88px;word-break:break-all}
+input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+button.go{appearance:none;border:0;background:var(--accent);color:var(--accent-ink);font-family:var(--body);font-weight:500;font-size:.95rem;padding:12px 18px;border-radius:9px;cursor:pointer;width:100%}
+button.go:hover{filter:brightness(1.08)}
+button.go:active{transform:scale(.99)}
+button.go:disabled{opacity:.55;cursor:default}
+button.ghost{appearance:none;background:transparent;border:1px solid var(--border-2);color:var(--fg-2);font-family:var(--body);font-size:.82rem;padding:7px 12px;border-radius:8px;cursor:pointer}
+button.ghost:hover{background:var(--surface-2);color:var(--fg)}
+.out{display:flex;flex-direction:column;gap:.45rem}
+.out .lab{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.8rem;color:var(--fg-3);font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.val{font-family:var(--mono);font-size:.82rem;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:11px 12px;word-break:break-all;line-height:1.7;max-height:190px;overflow-y:auto}
+.val.hl{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
+.val.ok{background:var(--secure-soft);border-color:var(--secure-line);color:var(--secure)}
+.note{border-radius:11px;padding:.95rem 1.1rem;display:flex;flex-direction:column;gap:.35rem;font-size:.89rem}
+.note b{font-family:var(--display);font-weight:500;font-size:.92rem;display:block}
+.note.warn{background:var(--warn-soft);border:1px solid var(--warn-line);color:var(--warn)}
+.note.ok{background:var(--secure-soft);border:1px solid var(--secure-line);color:var(--secure)}
+.note.key{background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent)}
+.err{color:var(--danger);font-size:.84rem;display:none}
+.err.on{display:block}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.5rem;counter-reset:n;font-size:.9rem;color:var(--fg-2)}
+.steps li{counter-increment:n;display:flex;gap:10px;align-items:flex-start}
+.steps li::before{content:counter(n);flex:none;width:20px;height:20px;border-radius:50%;background:var(--surface-3);color:var(--fg-2);font-family:var(--mono);font-size:.68rem;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.foot{margin-top:2.2rem;padding-top:1.3rem;border-top:1px solid var(--border);font-size:.8rem;color:var(--fg-3);display:flex;flex-wrap:wrap;gap:.3rem 1.2rem}
+[hidden]{display:none!important}
+</style>
+
+<div class="wrap">
+
+<div class="brand">
+  <span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2.5" fill="none"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+  <h1 id="ttl">Secure key exchange</h1>
+</div>
+<p class="sub" id="sub">Salt Techno &mdash; internal tool</p>
+
+<!-- staff -->
+<div id="staff" hidden>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-gen" aria-selected="true" aria-controls="p-gen">Request a key</button>
+    <button role="tab" id="t-dec" aria-selected="false" aria-controls="p-dec">Open a response</button>
+  </div>
+
+  <div class="card" id="p-gen" role="tabpanel" aria-labelledby="t-gen">
+    <label for="lbl">What are you asking the client for?
+      <input id="lbl" type="text" placeholder="Bullmenter &mdash; Claude API key" autocomplete="off">
+    </label>
+    <p class="err" id="e-gen">Enter a short description first &mdash; the client sees this.</p>
+    <button class="go" id="b-gen">Create request</button>
+
+    <div id="genout" hidden style="display:flex;flex-direction:column;gap:1.05rem">
+      <div class="note warn">
+        <b>Save the unlock key before you send the link</b>
+        Put it in the shared team vault now. If it is lost, nothing the client sends back can ever be opened &mdash; by us or by anyone.
+      </div>
+      <div class="out">
+        <span class="lab">Unlock key &mdash; vault this, never email it <button class="ghost" data-copy="v-priv">Copy</button></span>
+        <div class="val hl" id="v-priv"></div>
+      </div>
+      <div class="out">
+        <span class="lab">Link for the client &mdash; safe to email <button class="ghost" data-copy="v-link">Copy</button></span>
+        <div class="val ok" id="v-link"></div>
+      </div>
+      <p style="font-size:.86rem;color:var(--fg-2)">The link carries only the lock half. If someone intercepts that email they gain nothing from it.</p>
+    </div>
+  </div>
+
+  <div class="card" id="p-dec" role="tabpanel" aria-labelledby="t-dec" hidden>
+    <label for="pk">Unlock key from the vault
+      <textarea id="pk" rows="3" placeholder="STK1K..." autocomplete="off" spellcheck="false"></textarea>
+    </label>
+    <label for="blob">What the client sent back
+      <textarea id="blob" rows="4" placeholder="STK1..." autocomplete="off" spellcheck="false"></textarea>
+    </label>
+    <p class="err" id="e-dec"></p>
+    <button class="go" id="b-dec">Open it</button>
+
+    <div id="decout" hidden style="display:flex;flex-direction:column;gap:.9rem">
+      <div class="out">
+        <span class="lab">The credential <button class="ghost" data-copy="v-plain">Copy</button></span>
+        <div class="val ok" id="v-plain"></div>
+      </div>
+      <div style="display:flex;gap:9px;flex-wrap:wrap">
+        <button class="ghost" id="b-clear">Clear the screen</button>
+      </div>
+      <p style="font-size:.84rem;color:var(--fg-3)">Move it into its proper home, then delete the unlock key from the vault &mdash; it has no further use.</p>
+    </div>
+  </div>
+</div>
+
+<!-- client -->
+<div id="client" hidden>
+  <div class="card">
+    <div class="note key">
+      <b id="asking">Requested</b>
+      <span>Paste it below. It is encrypted in this page before anything leaves your device, so we never receive it in readable form.</span>
+    </div>
+    <label for="secret">Your key
+      <textarea id="secret" rows="4" placeholder="Paste here" autocomplete="off" spellcheck="false"></textarea>
+    </label>
+    <p class="err" id="e-cli">Paste the key first.</p>
+    <button class="go" id="b-enc">Encrypt</button>
+
+    <div id="cliout" hidden style="display:flex;flex-direction:column;gap:1rem">
+      <div class="note ok">
+        <b>Done &mdash; this is now unreadable to everyone but us</b>
+        Copy the text below and send it back in your reply. It is safe to send by email or chat.
+      </div>
+      <div class="out">
+        <span class="lab">Send this back <button class="ghost" data-copy="v-blob">Copy</button></span>
+        <div class="val ok" id="v-blob"></div>
+      </div>
+    </div>
+  </div>
+  <ol class="steps" style="margin-top:1.3rem">
+    <li>Paste your key in the box and press Encrypt.</li>
+    <li>Copy the scrambled text it gives you.</li>
+    <li>Reply to our email with that text pasted in.</li>
+  </ol>
+</div>
+
+<div class="foot">
+  <span>Salt Techno</span>
+  <span>Encrypted in your browser &mdash; nothing is uploaded</span>
+</div>
+</div>
+
+<script>
+var E=new TextEncoder(),D=new TextDecoder();
+function b64u(buf){var b=new Uint8Array(buf),s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function unb64u(t){t=String(t).replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var s=atob(t),o=new Uint8Array(s.length);for(var i=0;i<s.length;i++)o[i]=s.charCodeAt(i);return o;}
+function strip(t,p){return String(t).replace(/\s+/g,'').replace(p,'');}
+var EC={name:'ECDH',namedCurve:'P-256'};
+
+async function makePair(){
+  var kp=await crypto.subtle.generateKey(EC,true,['deriveKey']);
+  return {pub:b64u(await crypto.subtle.exportKey('raw',kp.publicKey)),
+          priv:b64u(await crypto.subtle.exportKey('pkcs8',kp.privateKey))};
+}
+async function lock(pubB64,text){
+  var to=await crypto.subtle.importKey('raw',unb64u(pubB64),EC,false,[]);
+  var eph=await crypto.subtle.generateKey(EC,true,['deriveKey']);
+  var aes=await crypto.subtle.deriveKey({name:'ECDH',public:to},eph.privateKey,{name:'AES-GCM',length:256},false,['encrypt']);
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},aes,E.encode(text)));
+  var ep=new Uint8Array(await crypto.subtle.exportKey('raw',eph.publicKey));
+  var out=new Uint8Array(ep.length+12+ct.length);
+  out.set(ep,0);out.set(iv,ep.length);out.set(ct,ep.length+12);
+  return 'STK1.'+b64u(out);
+}
+async function unlock(privB64,blob){
+  var all=unb64u(strip(blob,/^STK1\./i));
+  if(all.length<78)throw new Error('short');
+  var me=await crypto.subtle.importKey('pkcs8',unb64u(strip(privB64,/^STK1K\./i)),EC,false,['deriveKey']);
+  var eph=await crypto.subtle.importKey('raw',all.slice(0,65),EC,false,[]);
+  var aes=await crypto.subtle.deriveKey({name:'ECDH',public:eph},me,{name:'AES-GCM',length:256},false,['decrypt']);
+  return D.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:all.slice(65,77)},aes,all.slice(77)));
+}
+
+function $(i){return document.getElementById(i);}
+function err(id,msg){var e=$(id);if(msg){e.textContent=msg;e.classList.add('on');}else{e.classList.remove('on');}}
+
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-copy]');if(!b)return;
+  var txt=$(b.getAttribute('data-copy')).textContent,old=b.textContent;
+  function done(m){b.textContent=m;setTimeout(function(){b.textContent=old;},1600);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){done('Copied');}).catch(function(){sel();});
+  }else sel();
+  function sel(){var r=document.createRange();r.selectNodeContents($(b.getAttribute('data-copy')));
+    var s=window.getSelection();s.removeAllRanges();s.addRange(r);done('Selected');}
+});
+
+function tab(on,off,pon,poff){
+  $(on).setAttribute('aria-selected','true');$(off).setAttribute('aria-selected','false');
+  $(pon).hidden=false;$(poff).hidden=true;
+}
+if($('t-gen')){
+  $('t-gen').addEventListener('click',function(){tab('t-gen','t-dec','p-gen','p-dec');});
+  $('t-dec').addEventListener('click',function(){tab('t-dec','t-gen','p-dec','p-gen');});
+}
+
+$('lbl')&&$('lbl').addEventListener('input',function(){err('e-gen','');});
+$('b-gen')&&$('b-gen').addEventListener('click',async function(){
+  var l=$('lbl').value.trim();
+  if(!l){err('e-gen','Enter a short description first — the client sees this.');$('lbl').focus();return;}
+  err('e-gen','');this.disabled=true;
+  try{
+    var p=await makePair();
+    $('v-priv').textContent='STK1K.'+p.priv;
+    $('v-link').textContent=location.href.split('#')[0]+'#'+p.pub+b64u(E.encode(l));
+    $('genout').hidden=false;
+  }catch(e){err('e-gen','Could not create the request in this browser.');}
+  this.disabled=false;
+});
+
+function clearDec(){$('decout').hidden=true;$('v-plain').textContent='';$('pk').value='';$('blob').value='';}
+$('b-clear')&&$('b-clear').addEventListener('click',clearDec);
+$('b-dec')&&$('b-dec').addEventListener('click',async function(){
+  var k=$('pk').value.trim(),b=$('blob').value.trim();
+  if(!k){err('e-dec','Paste the unlock key from the vault.');$('pk').focus();return;}
+  if(!b){err('e-dec','Paste what the client sent back.');$('blob').focus();return;}
+  err('e-dec','');this.disabled=true;
+  try{
+    $('v-plain').textContent=await unlock(k,b);
+    $('decout').hidden=false;
+  }catch(e){
+    $('decout').hidden=true;
+    err('e-dec','Could not open it. Check the unlock key belongs to this request, and that the whole response was pasted.');
+  }
+  this.disabled=false;
+});
+
+$('secret')&&$('secret').addEventListener('input',function(){err('e-cli','');});
+$('b-enc')&&$('b-enc').addEventListener('click',async function(){
+  var v=$('secret').value.trim();
+  if(!v){err('e-cli','Paste the key first.');$('secret').focus();return;}
+  err('e-cli','');this.disabled=true;
+  try{
+    $('v-blob').textContent=await lock(window.__pk,v);
+    $('cliout').hidden=false;$('secret').value='';
+    $('v-blob').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }catch(e){err('e-cli','Something went wrong encrypting. Please tell us and we will send a fresh link.');}
+  this.disabled=false;
+});
+
+(function(){
+  var h=location.hash.replace(/^#/,'').replace(/\s+/g,''),pk='',l='';
+  if(h.length>=87&&/^[A-Za-z0-9_-]+$/.test(h)){
+    pk=h.slice(0,87);
+    try{l=D.decode(unb64u(h.slice(87)));}catch(e){l='';}
+  }
+  if(pk){
+    window.__pk=pk;
+    $('client').hidden=false;
+    $('ttl').textContent='Send us your key securely';
+    $('sub').textContent='Salt Techno';
+    $('asking').textContent=l?('Requested: '+l):'Requested';
+    document.title='Send us your key securely';
+  }else{
+    $('staff').hidden=false;
+  }
+})();
+</script>
